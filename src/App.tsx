@@ -41,7 +41,7 @@ import type {
   MonthlyClosure,
   Profile,
 } from './types/database';
-import { CHOIR_OFFICIAL_NAME, DEFAULT_LOGO_ASSET } from './utils/formatters';
+import { CHOIR_OFFICIAL_NAME, DEFAULT_LOGO_ASSET, resolveParishMention } from './utils/formatters';
 
 type NavTab =
   | 'dashboard'
@@ -176,7 +176,7 @@ const ChoraleAppShell: React.FC = () => {
             src={DEFAULT_LOGO_ASSET}
             alt="Chorale Anuarite"
             referrerPolicy="no-referrer"
-            className="mx-auto h-14 w-14 rounded-2xl border border-slate-200 bg-white object-contain p-1.5"
+            className="mx-auto h-14 w-14 rounded-2xl border border-slate-200 bg-white object-cover shadow-sm"
           />
           <p className="mt-4 font-display text-base font-semibold text-slate-900">
             {CHOIR_OFFICIAL_NAME}
@@ -203,14 +203,14 @@ const ChoraleAppShell: React.FC = () => {
               src={customLogoUrl || DEFAULT_LOGO_ASSET}
               alt="Logo Chorale Anuarite"
               referrerPolicy="no-referrer"
-              className="h-10 w-10 rounded-xl border border-slate-200 bg-white object-contain p-1"
+              className={`h-10 w-10 rounded-xl border border-slate-200 bg-white ${customLogoUrl ? 'object-contain p-1' : 'object-cover'}`}
             />
             <div className="min-w-0">
               <p className="truncate font-display text-base font-bold text-slate-900">
                 {CHOIR_OFFICIAL_NAME}
               </p>
-              <p className="truncate text-xs text-slate-500">
-                {settings?.parish_name || 'Trésorerie CDF'}
+              <p className="line-clamp-2 text-[11px] leading-tight text-slate-500">
+                {resolveParishMention(settings?.parish_name)}
               </p>
             </div>
           </div>
@@ -265,7 +265,7 @@ const ChoraleAppShell: React.FC = () => {
               src={customLogoUrl || DEFAULT_LOGO_ASSET}
               alt="Logo"
               referrerPolicy="no-referrer"
-              className="h-8 w-8 rounded-lg border border-slate-200 object-contain p-0.5 lg:hidden"
+              className={`h-8 w-8 rounded-lg border border-slate-200 lg:hidden ${customLogoUrl ? 'object-contain p-0.5' : 'object-cover'}`}
             />
             <h1 className="truncate font-display text-base font-bold text-slate-900 lg:text-lg">
               {currentNav?.label || CHOIR_OFFICIAL_NAME}

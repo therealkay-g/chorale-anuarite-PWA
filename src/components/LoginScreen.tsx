@@ -13,7 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { CHOIR_OFFICIAL_NAME, DEFAULT_BANNER_ASSET, DEFAULT_LOGO_ASSET } from '../utils/formatters';
+import { CHOIR_OFFICIAL_NAME, CHOIR_PARISH_MENTION, DEFAULT_LOGO_ASSET } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginScreenProps {
@@ -114,14 +114,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ isOnline }) => {
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-12">
       {/* Panneau gauche éditorial sur Desktop */}
-      <div className="relative hidden overflow-hidden bg-slate-900 lg:col-span-6 lg:flex lg:flex-col lg:justify-between">
-        <img
-          src={DEFAULT_BANNER_ASSET}
-          alt="Chorale Anuarite"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 h-full w-full object-cover opacity-55"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/60 to-blue-950/50" />
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 lg:col-span-6 lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-sky-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-blue-400/10 blur-3xl" />
 
         <div className="relative z-10 p-10">
           <div className="inline-flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-2.5 shadow-sm">
@@ -129,7 +124,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ isOnline }) => {
               src={DEFAULT_LOGO_ASSET}
               alt="Logo Chorale Anuarite"
               referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-lg object-contain"
+              className="h-9 w-9 rounded-lg object-cover"
             />
             <span className="font-display text-lg font-bold tracking-tight text-slate-900">
               {CHOIR_OFFICIAL_NAME}
@@ -137,23 +132,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ isOnline }) => {
           </div>
         </div>
 
-        <div className="relative z-10 max-w-xl p-10 text-white">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
-            Administration &amp; Trésorerie
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-tight text-balance">
-            Gestion financière transparente et traçable en Franc Congolais.
-          </h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-200">
-            Suivi en ligne des cotisations, campagnes, dépenses, caisse centrale, reçus PDF officiels et clôtures mensuelles sécurisées sur PostgreSQL.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-slate-300">
-            <span>Monnaie : CDF uniquement</span>
-            <span aria-hidden="true">·</span>
-            <span>Reçus PDF &amp; WhatsApp</span>
-            <span aria-hidden="true">·</span>
-            <span>Journal d&apos;audit immuable</span>
+        <div className="relative z-10 flex flex-col items-start px-10">
+          <div className="overflow-hidden rounded-3xl border-4 border-white/20 bg-white/10 p-1.5 shadow-2xl">
+            <img
+              src="/pwa-512x512.png"
+              alt="Chorale Anuarite"
+              referrerPolicy="no-referrer"
+              className="h-44 w-44 rounded-2xl object-cover"
+            />
           </div>
+        </div>
+
+        <div className="relative z-10 max-w-xl p-10 text-white">
+          <p className="font-display text-xl font-bold leading-snug text-white">
+            Diocèse de Kindu
+          </p>
+          <p className="mt-1.5 text-sm font-medium text-sky-200">
+            Paroisse Saint-Esprit Cathédrale · B.P 18
+          </p>
+          <p className="mt-1 text-sm font-semibold uppercase tracking-wider text-amber-300">
+            Chorale Bienheureuse Anuarite
+          </p>
         </div>
       </div>
 
@@ -165,7 +164,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ isOnline }) => {
               src={DEFAULT_LOGO_ASSET}
               alt="Logo Chorale Anuarite"
               referrerPolicy="no-referrer"
-              className="h-10 w-10 rounded-xl border border-slate-200 bg-white object-contain p-1"
+              className="h-11 w-11 rounded-xl border border-slate-200 bg-white object-cover shadow-sm"
             />
             <span className="font-display text-lg font-bold text-slate-900">
               {CHOIR_OFFICIAL_NAME}
@@ -177,7 +176,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ isOnline }) => {
         </div>
 
         <div className="mx-auto my-auto w-full max-w-md py-8">
-          <div className="mb-6">
+          <div className="mb-5 flex flex-col items-center lg:hidden">
+            <img
+              src="/pwa-512x512.png"
+              alt="Chorale Anuarite"
+              referrerPolicy="no-referrer"
+              className="h-24 w-24 rounded-2xl border-2 border-blue-900/15 object-cover shadow-md"
+            />
+            <p className="mt-3 text-center text-xs font-semibold leading-relaxed text-blue-950">
+              {CHOIR_PARISH_MENTION}
+            </p>
+          </div>
+
+          <div className="mb-6 text-center lg:text-left">
             <h2 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
               {mode === 'login' ? 'Connexion' : 'Créer un compte'}
             </h2>

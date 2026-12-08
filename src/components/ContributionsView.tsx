@@ -29,6 +29,7 @@ import {
   formatDateTimeFR,
   formatReceiptFC,
   generateIdempotencyKey,
+  resolveParishMention,
   toLocalDateTimeInputValue,
 } from '../utils/formatters';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -220,7 +221,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({
       paymentMethod: params.paymentMethod,
       transactionRef: params.transactionRef,
       treasurerName: params.treasurerName,
-      parishName: settings?.parish_name,
+      parishName: resolveParishMention(settings?.parish_name),
       customLogoUrl,
       status: params.status,
     });

@@ -61,33 +61,38 @@ export async function generateContributionReceiptPDF(input: ReceiptPdfInput): Pr
 
   // En-tête officiel Chorale Anuarite
   doc.setFillColor(30, 58, 138);
-  doc.rect(0, 0, pageWidth, 34, 'F');
+  doc.rect(0, 0, pageWidth, 38, 'F');
 
   const logoUrl = input.customLogoUrl || DEFAULT_LOGO_ASSET;
   const logoData = await loadImageAsDataUrl(logoUrl);
   if (logoData) {
     doc.setFillColor(255, 255, 255);
-    doc.roundedRect(10, 5, 24, 24, 3, 3, 'F');
-    doc.addImage(logoData, 'JPEG', 11.5, 6.5, 21, 21);
+    doc.roundedRect(10, 6, 24, 24, 3, 3, 'F');
+    doc.addImage(logoData, 'JPEG', 11.5, 7.5, 21, 21);
   }
+
+  const headerTextX = logoData ? 40 : 12;
+  const headerMaxWidth = pageWidth - headerTextX - 8;
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text('CHORALE ANUARITE', logoData ? 40 : 12, 15);
+  doc.setFontSize(15);
+  doc.text('CHORALE ANUARITE', headerTextX, 13);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
+  doc.setFontSize(8);
   doc.text(
     sanitizePdfText(
       input.parishName
-        ? `${input.parishName} · Trésorerie Officielle (fc)`
+        ? input.parishName
         : 'Trésorerie Officielle · Franc Congolais (fc)'
     ),
-    logoData ? 40 : 12,
-    22
+    headerTextX,
+    19,
+    { maxWidth: headerMaxWidth }
   );
-  doc.text(sanitizePdfText(`Reçu officiel N° ${input.receiptNumber}`), logoData ? 40 : 12, 28);
+  doc.setFontSize(9);
+  doc.text(sanitizePdfText(`Reçu officiel N° ${input.receiptNumber}`), headerTextX, 32);
 
   if (input.status === 'annulee') {
     doc.setTextColor(185, 28, 28);

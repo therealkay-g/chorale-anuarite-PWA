@@ -14,9 +14,19 @@ export function extractReceipt(receipts: Receipt | Receipt[] | null | undefined)
 }
 
 export const CHOIR_OFFICIAL_NAME = 'Chorale Anuarite';
+export const CHOIR_PARISH_MENTION =
+  'Diocèse de Kindu · Paroisse Saint-Esprit Cathédrale · B.P 18 · Chorale Bienheureuse Anuarite';
 export const CHOIR_CURRENCY = 'CDF';
-export const DEFAULT_LOGO_ASSET = '/src/assets/images/chorale_anuarite_logo_1796721137077.jpg';
+export const DEFAULT_LOGO_ASSET = '/assets/aistudio/t_l_chargement_48a00199.jpg';
 export const DEFAULT_BANNER_ASSET = '/src/assets/images/chorale_anuarite_banner_1796721138650.jpg';
+
+export function resolveParishMention(parishName: string | null | undefined): string {
+  const trimmed = parishName?.trim();
+  if (!trimmed || trimmed === 'Paroisse' || trimmed === 'Paroisse / Diocèse') {
+    return CHOIR_PARISH_MENTION;
+  }
+  return trimmed;
+}
 
 export function formatCDF(value: number | string | null | undefined): string {
   const num = Number(value ?? 0);

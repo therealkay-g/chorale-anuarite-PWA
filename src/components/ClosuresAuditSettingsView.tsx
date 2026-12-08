@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileDown, Lock, LockOpen, Shield, Upload, UserPlus } from 'lucide-react';
 import { createEphemeralSupabaseClient, formatSupabaseError } from '../lib/supabase';
 import { choraleRepo } from '../services/choraleRepository';
@@ -11,10 +11,12 @@ import type {
   Profile,
 } from '../types/database';
 import {
+  CHOIR_PARISH_MENTION,
   DEFAULT_LOGO_ASSET,
   MONTH_NAMES_FR,
   formatCDF,
   formatDateTimeFR,
+  resolveParishMention,
 } from '../utils/formatters';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -53,7 +55,11 @@ export const ClosuresAuditSettingsView: React.FC<ClosuresAuditSettingsViewProps>
   const [reopenTarget, setReopenTarget] = useState<MonthlyClosure | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [parishName, setParishName] = useState(settings?.parish_name ?? 'Paroisse');
+  const [parishName, setParishName] = useState(() => resolveParishMention(settings?.parish_name));
+
+  useEffect(() => {
+    setParishName(resolveParishMention(settings?.parish_name));
+  }, [settings?.parish_name]);
 
   const handleCloseMonth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -434,7 +440,7 @@ export const ClosuresAuditSettingsView: React.FC<ClosuresAuditSettingsViewProps>
                 src={customLogoUrl || DEFAULT_LOGO_ASSET}
                 alt="Logo Chorale Anuarite"
                 referrerPolicy="no-referrer"
-                className="h-16 w-16 rounded-2xl border border-slate-200 bg-white object-contain p-1.5"
+                className={`h-16 w-16 rounded-2xl border border-slate-200 bg-white ${customLogoUrl ? 'object-contain p-1.5' : 'object-cover'}`}
               />
               {isAdmin && (
                 <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">
@@ -448,6 +454,9 @@ export const ClosuresAuditSettingsView: React.FC<ClosuresAuditSettingsViewProps>
                   />
                 </label>
               )}
+            </div>
+            <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs font-medium text-blue-950">
+              {CHOIR_PARISH_MENTION}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700">Nom officiel</label>
