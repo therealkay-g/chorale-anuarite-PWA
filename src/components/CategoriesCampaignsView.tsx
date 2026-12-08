@@ -210,12 +210,12 @@ export const CategoriesCampaignsView: React.FC<CategoriesCampaignsViewProps> = (
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl bg-slate-200/70 p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-200/70 p-1">
             <button
               type="button"
               onClick={() => setSubTab('campaigns')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition ${
+              className={`min-h-[38px] flex-1 sm:flex-initial rounded-lg px-3.5 text-xs font-semibold transition ${
                 subTab === 'campaigns' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
@@ -224,7 +224,7 @@ export const CategoriesCampaignsView: React.FC<CategoriesCampaignsViewProps> = (
             <button
               type="button"
               onClick={() => setSubTab('categories')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition ${
+              className={`min-h-[38px] flex-1 sm:flex-initial rounded-lg px-3.5 text-xs font-semibold transition ${
                 subTab === 'categories' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
@@ -235,7 +235,7 @@ export const CategoriesCampaignsView: React.FC<CategoriesCampaignsViewProps> = (
             <button
               type="button"
               onClick={() => (subTab === 'campaigns' ? openCampaignModal() : setShowCatModal(true))}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>{subTab === 'campaigns' ? 'Nouvelle campagne' : 'Nouvelle catégorie'}</span>

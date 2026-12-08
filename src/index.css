@@ -7,9 +7,12 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -19,6 +22,10 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .pb-safe {

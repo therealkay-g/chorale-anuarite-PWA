@@ -37,6 +37,26 @@ export const choraleRepo = {
     return unwrap(data, error) ?? [];
   },
 
+  async updateUserAccess(input: {
+    userId: string;
+    role: 'admin_tresorier' | 'lecteur';
+    isActive: boolean;
+  }): Promise<Profile> {
+    const { data, error } = await supabase.rpc('admin_update_user_access', {
+      p_target_user_id: input.userId,
+      p_role: input.role,
+      p_is_active: input.isActive,
+    });
+    return unwrap(data, error) as Profile;
+  },
+
+  async resetAllData(): Promise<void> {
+    const { error } = await supabase.rpc('reset_all_chorale_data', {
+      p_confirm: 'REINITIALISER',
+    });
+    if (error) throw new Error(formatSupabaseError(error));
+  },
+
   async getSettings(): Promise<AppSettings | null> {
     const { data, error } = await supabase
       .from('app_settings')
@@ -122,6 +142,13 @@ export const choraleRepo = {
       .select()
       .single();
     return unwrap(data, error) as Chorister;
+  },
+
+  async deleteChorister(choristerId: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_chorister', {
+      p_chorister_id: choristerId,
+    });
+    if (error) throw new Error(formatSupabaseError(error));
   },
 
   // CATÉGORIES DE COTISATIONS
@@ -296,6 +323,13 @@ export const choraleRepo = {
       p_reason: reason,
     });
     return unwrap(data, error);
+  },
+
+  async deleteContribution(contributionId: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_contribution', {
+      p_contribution_id: contributionId,
+    });
+    if (error) throw new Error(formatSupabaseError(error));
   },
 
   // CAISSE CENTRALE

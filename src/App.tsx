@@ -194,7 +194,7 @@ const ChoraleAppShell: React.FC = () => {
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 lg:flex">
       {/* Sidebar Desktop */}
       <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white lg:flex">
         <div>
@@ -242,7 +242,7 @@ const ChoraleAppShell: React.FC = () => {
           <div className="text-xs">
             <p className="truncate font-semibold text-slate-900">{profile.full_name}</p>
             <p className="text-slate-500">
-              {isAdmin ? 'Administrateur / Trésorier' : 'Compte Lecture seule'} · Slot {profile.account_slot}
+              {isAdmin ? 'Administrateur / Trésorier' : 'Compte Lecture seule'}
             </p>
           </div>
           <button
@@ -259,7 +259,7 @@ const ChoraleAppShell: React.FC = () => {
       {/* Colonne principale */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top App Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-14 pt-safe items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src={customLogoUrl || DEFAULT_LOGO_ASSET}
@@ -310,7 +310,7 @@ const ChoraleAppShell: React.FC = () => {
         )}
 
         {/* Contenu principal */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip px-3.5 py-5 pb-24 sm:px-4 sm:py-6 lg:px-8 lg:pb-10">
           {dataError && (
             <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
               <p className="font-semibold">Erreur de synchronisation Supabase</p>
@@ -500,7 +500,7 @@ const ChoraleAppShell: React.FC = () => {
               <div>
                 <p className="font-display text-base font-bold text-slate-900">{profile.full_name}</p>
                 <p className="text-xs text-slate-500">
-                  {isAdmin ? 'Administrateur / Trésorier' : 'Lecture seule'} · Slot {profile.account_slot}
+                  {isAdmin ? 'Administrateur / Trésorier' : 'Lecture seule'}
                 </p>
               </div>
               <button

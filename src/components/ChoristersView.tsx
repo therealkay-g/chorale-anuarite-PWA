@@ -5,6 +5,7 @@ import {
   History,
   Plus,
   Search,
+  Trash2,
   UserCheck,
   UserX,
   X,
@@ -29,6 +30,7 @@ import {
   normalizeWhatsAppNumber,
   toLocalDateInputValue,
 } from '../utils/formatters';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface ChoristersViewProps {
   isAdmin: boolean;
@@ -80,6 +82,8 @@ export const ChoristersView: React.FC<ChoristersViewProps> = ({
   const [dateAdhesion, setDateAdhesion] = useState(toLocalDateInputValue());
   const [status, setStatus] = useState<ChoristerStatus>('actif');
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Chorister | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filteredChoristers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -168,6 +172,35 @@ export const ChoristersView: React.FC<ChoristersViewProps> = ({
       onNotify('error', 'Erreur d’enregistrement', err instanceof Error ? err.message : 'Échec de l’opération');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !isOnline) return;
+    setDeleting(true);
+    try {
+      await choraleRepo.deleteChorister(deleteTarget.id);
+      onNotify(
+        'success',
+        'Choriste supprimé',
+        `${deleteTarget.nom} ${deleteTarget.postnom} ${deleteTarget.prenom} a été supprimé définitivement.`
+      );
+      if (selectedChorister?.id === deleteTarget.id) {
+        setSelectedChorister(null);
+      }
+      setDeleteTarget(null);
+      await onRefresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Suppression impossible';
+      onNotify(
+        'error',
+        'Suppression impossible',
+        msg.includes('Could not find the function')
+          ? 'Exécutez d’abord le script SQL de mise à jour dans Paramètres -> Mise à jour SQL.'
+          : msg
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -310,90 +343,160 @@ export const ChoristersView: React.FC<ChoristersViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-3.5">Nom complet</th>
-                  <th className="px-4 py-3.5">WhatsApp</th>
-                  <th className="px-4 py-3.5">Pupitre</th>
-                  <th className="px-4 py-3.5">Statut</th>
-                  <th className="px-4 py-3.5 text-right">Total contribué</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredChoristers.map((c) => {
-                  const total = contributions
-                    .filter((ct) => ct.chorister_id === c.id && ct.status === 'validee')
-                    .reduce((s, ct) => s + Number(ct.amount_cdf), 0);
-                  return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-slate-900">
-                          {c.nom} {c.postnom} {c.prenom}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Adhésion : {formatDateFR(c.date_adhesion)}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-slate-700">
-                        {c.whatsapp_number}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">
-                        {c.pupitre || '—'}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <span
-                          className={`inline-flex items-center gap-1 font-medium ${
-                            c.status === 'actif'
-                              ? 'text-emerald-700'
-                              : c.status === 'inactif'
-                                ? 'text-amber-700'
-                                : 'text-slate-500'
-                          }`}
+        <>
+          {/* Cartes mobiles Android (zéro débordement horizontal) */}
+          <div className="space-y-3 md:hidden">
+            {filteredChoristers.map((c) => {
+              const total = contributions
+                .filter((ct) => ct.chorister_id === c.id && ct.status === 'validee')
+                .reduce((s, ct) => s + Number(ct.amount_cdf), 0);
+              return (
+                <div key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">
+                        {c.nom} {c.postnom} {c.prenom}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-600">{c.whatsapp_number}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {c.pupitre || 'Pupitre non défini'} · {CHORISTER_STATUS_LABELS[c.status]}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-mono text-sm font-bold text-slate-900 tabular-nums">
+                      {formatCDF(total)}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChorister(c)}
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      <span>Historique</span>
+                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(c)}
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-medium text-blue-900 hover:bg-blue-50"
                         >
-                          {c.status === 'actif' ? (
-                            <UserCheck className="h-3.5 w-3.5" />
-                          ) : (
-                            <UserX className="h-3.5 w-3.5" />
-                          )}
-                          {CHORISTER_STATUS_LABELS[c.status]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                        {formatCDF(total)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedChorister(c)}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Modifier</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(c)}
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Supprimer</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tableau Desktop / Tablette */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3.5">Nom complet</th>
+                    <th className="px-4 py-3.5">WhatsApp</th>
+                    <th className="px-4 py-3.5">Pupitre</th>
+                    <th className="px-4 py-3.5">Statut</th>
+                    <th className="px-4 py-3.5 text-right">Total contribué</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredChoristers.map((c) => {
+                    const total = contributions
+                      .filter((ct) => ct.chorister_id === c.id && ct.status === 'validee')
+                      .reduce((s, ct) => s + Number(ct.amount_cdf), 0);
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-slate-900">
+                            {c.nom} {c.postnom} {c.prenom}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Adhésion : {formatDateFR(c.date_adhesion)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-xs text-slate-700">
+                          {c.whatsapp_number}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-700">
+                          {c.pupitre || '—'}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs">
+                          <span
+                            className={`inline-flex items-center gap-1 font-medium ${
+                              c.status === 'actif'
+                                ? 'text-emerald-700'
+                                : c.status === 'inactif'
+                                  ? 'text-amber-700'
+                                  : 'text-slate-500'
+                            }`}
                           >
-                            <History className="h-3.5 w-3.5" />
-                            <span>Historique</span>
-                          </button>
-                          {isAdmin && (
+                            {c.status === 'actif' ? (
+                              <UserCheck className="h-3.5 w-3.5" />
+                            ) : (
+                              <UserX className="h-3.5 w-3.5" />
+                            )}
+                            {CHORISTER_STATUS_LABELS[c.status]}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                          {formatCDF(total)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => openEditForm(c)}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-blue-900 hover:bg-blue-50"
+                              onClick={() => setSelectedChorister(c)}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                             >
-                              <Edit3 className="h-3.5 w-3.5" />
-                              <span>Modifier</span>
+                              <History className="h-3.5 w-3.5" />
+                              <span>Historique</span>
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {isAdmin && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditForm(c)}
+                                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-blue-900 hover:bg-blue-50"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                  <span>Modifier</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(c)}
+                                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <span>Supprimer</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Modal Ajout / Édition Choriste */}
@@ -709,6 +812,17 @@ export const ChoristersView: React.FC<ChoristersViewProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Supprimer définitivement ce choriste ?"
+        description={`${deleteTarget ? `${deleteTarget.nom} ${deleteTarget.postnom} ${deleteTarget.prenom}` : 'Ce choriste'} ainsi que ses cotisations, reçus et écritures liées seront supprimés définitivement.`}
+        confirmLabel="Supprimer définitivement"
+        danger
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </div>
   );
 };

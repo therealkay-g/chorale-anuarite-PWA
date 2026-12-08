@@ -74,7 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSchemaMissing(false);
     if (!data) {
       setAuthError(
-        'Votre compte est authentifié, mais aucun profil actif n’y est associé (ou la limite de 4 comptes est atteinte).'
+        'Votre compte est authentifié, mais aucun profil actif n’y est associé.'
       );
       setProfile(null);
       setLoading(false);
@@ -189,9 +189,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       const rawMsg = error.message || '';
       const msg = rawMsg.includes('Limite maximale')
-        ? 'Limite maximale de 4 comptes atteinte pour Chorale Anuarite.'
+        ? 'Impossible de créer ce compte pour le moment. Exécutez la mise à jour SQL multi-utilisateur dans Supabase.'
         : rawMsg.includes('Database error saving new user')
-          ? 'Impossible de créer ce compte : la limite de 4 comptes est atteinte ou le schéma SQL n’est pas encore déployé.'
+          ? 'Impossible de créer ce compte : exécutez le script SQL de mise à jour dans Supabase pour activer le mode multi-utilisateur.'
           : formatSupabaseError(error);
       setAuthError(msg);
       return { ok: false, error: msg };

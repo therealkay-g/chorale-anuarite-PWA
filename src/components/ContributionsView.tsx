@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   Share2,
+  Trash2,
   X,
 } from 'lucide-react';
 import { choraleRepo } from '../services/choraleRepository';
@@ -106,6 +107,8 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({
   const [readyReceipt, setReadyReceipt] = useState<ReadyReceiptModalState | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Contribution | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Contribution | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   React.useEffect(() => {
     if (openCreateInitially) {
@@ -439,6 +442,32 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !isOnline) return;
+    setDeleting(true);
+    try {
+      await choraleRepo.deleteContribution(deleteTarget.id);
+      onNotify(
+        'success',
+        'Cotisation supprimée',
+        `La cotisation ${deleteTarget.reference} a été supprimée et le solde de caisse mis à jour.`
+      );
+      setDeleteTarget(null);
+      await onRefresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Suppression impossible';
+      onNotify(
+        'error',
+        'Suppression impossible',
+        msg.includes('Could not find the function')
+          ? 'Exécutez d’abord le script SQL de mise à jour dans Paramètres -> Mise à jour SQL.'
+          : msg
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -491,79 +520,163 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({
           <p className="text-sm font-medium text-slate-700">Aucune contribution enregistrée.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-3.5">Date &amp; Réf.</th>
-                  <th className="px-4 py-3.5">Choriste</th>
-                  <th className="px-4 py-3.5">Catégorie / Campagne</th>
-                  <th className="px-4 py-3.5">Mode</th>
-                  <th className="px-4 py-3.5 text-right">Montant</th>
-                  <th className="px-4 py-3.5 text-right">Reçu &amp; Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredContributions.map((c) => {
-                  const receiptNum = extractReceipt(c.receipts)?.receipt_number;
-                  return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <p className="font-mono text-xs font-semibold text-slate-900">
-                          {receiptNum || c.reference}
+        <>
+          {/* Cartes mobiles Android (zéro débordement horizontal) */}
+          <div className="space-y-3 md:hidden">
+            {filteredContributions.map((c) => {
+              const receiptNum = extractReceipt(c.receipts)?.receipt_number;
+              const name = c.choristers
+                ? `${c.choristers.nom} ${c.choristers.postnom} ${c.choristers.prenom}`
+                : 'Choriste';
+              return (
+                <div key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">{name}</p>
+                      <p className="mt-0.5 text-xs font-medium text-slate-700">
+                        {c.contribution_categories?.name}
+                        {c.campaigns ? ` · ${c.campaigns.name}` : ''}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        {receiptNum || c.reference} · {formatDateTimeFR(c.paid_at)}
+                      </p>
+                      {c.status === 'annulee' && (
+                        <p className="mt-1 text-xs font-semibold text-red-700">
+                          Annulée : {c.cancellation_reason}
                         </p>
-                        <p className="text-xs text-slate-500">{formatDateTimeFR(c.paid_at)}</p>
-                      </td>
-                      <td className="px-4 py-3.5 font-medium text-slate-900">
-                        {c.choristers ? `${c.choristers.nom} ${c.choristers.postnom} ${c.choristers.prenom}` : 'Choriste'}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">
-                        <p className="font-medium text-slate-900">{c.contribution_categories?.name}</p>
-                        {c.campaigns && <p className="text-slate-500">{c.campaigns.name}</p>}
-                        {c.status === 'annulee' && (
-                          <p className="font-semibold text-red-700">Annulée : {c.cancellation_reason}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-600">
-                        {PAYMENT_METHOD_LABELS[c.payment_method]}
-                      </td>
-                      <td
-                        className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`font-mono text-sm font-bold tabular-nums ${
                           c.status === 'annulee' ? 'text-slate-400 line-through' : 'text-emerald-700'
                         }`}
                       >
                         {formatCDF(c.amount_cdf)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenExistingReceipt(c)}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-blue-900 hover:bg-blue-50"
-                          >
-                            <FileDown className="h-3.5 w-3.5" />
-                            <span>Reçu / WhatsApp</span>
-                          </button>
-                          {isAdmin && c.status === 'validee' && (
+                      </p>
+                      <p className="text-[11px] text-slate-500">{PAYMENT_METHOD_LABELS[c.payment_method]}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenExistingReceipt(c)}
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-blue-900 hover:bg-blue-50"
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                      <span>Reçu / WhatsApp</span>
+                    </button>
+                    {isAdmin && c.status === 'validee' && (
+                      <button
+                        type="button"
+                        onClick={() => setCancelTarget(c)}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-amber-200 px-2.5 text-xs font-medium text-amber-800 hover:bg-amber-50"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        <span>Annuler</span>
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(c)}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Supprimer</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tableau Desktop / Tablette */}
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3.5">Date &amp; Réf.</th>
+                    <th className="px-4 py-3.5">Choriste</th>
+                    <th className="px-4 py-3.5">Catégorie / Campagne</th>
+                    <th className="px-4 py-3.5">Mode</th>
+                    <th className="px-4 py-3.5 text-right">Montant</th>
+                    <th className="px-4 py-3.5 text-right">Reçu &amp; Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredContributions.map((c) => {
+                    const receiptNum = extractReceipt(c.receipts)?.receipt_number;
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3.5">
+                          <p className="font-mono text-xs font-semibold text-slate-900">
+                            {receiptNum || c.reference}
+                          </p>
+                          <p className="text-xs text-slate-500">{formatDateTimeFR(c.paid_at)}</p>
+                        </td>
+                        <td className="px-4 py-3.5 font-medium text-slate-900">
+                          {c.choristers ? `${c.choristers.nom} ${c.choristers.postnom} ${c.choristers.prenom}` : 'Choriste'}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-700">
+                          <p className="font-medium text-slate-900">{c.contribution_categories?.name}</p>
+                          {c.campaigns && <p className="text-slate-500">{c.campaigns.name}</p>}
+                          {c.status === 'annulee' && (
+                            <p className="font-semibold text-red-700">Annulée : {c.cancellation_reason}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
+                          {PAYMENT_METHOD_LABELS[c.payment_method]}
+                        </td>
+                        <td
+                          className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
+                            c.status === 'annulee' ? 'text-slate-400 line-through' : 'text-emerald-700'
+                          }`}
+                        >
+                          {formatCDF(c.amount_cdf)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => setCancelTarget(c)}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                              onClick={() => void handleOpenExistingReceipt(c)}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-blue-900 hover:bg-blue-50"
                             >
-                              <Ban className="h-3.5 w-3.5" />
-                              <span>Annuler</span>
+                              <FileDown className="h-3.5 w-3.5" />
+                              <span>Reçu / WhatsApp</span>
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {isAdmin && c.status === 'validee' && (
+                              <button
+                                type="button"
+                                onClick={() => setCancelTarget(c)}
+                                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-50"
+                              >
+                                <Ban className="h-3.5 w-3.5" />
+                                <span>Annuler</span>
+                              </button>
+                            )}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(c)}
+                                className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Supprimer</span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Modal Enregistrement Contribution */}
@@ -848,6 +961,17 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({
         loading={cancelling}
         onCancel={() => setCancelTarget(null)}
         onConfirm={handleConfirmCancel}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Supprimer définitivement cette cotisation ?"
+        description={`La cotisation de ${formatCDF(deleteTarget?.amount_cdf ?? 0)} (${deleteTarget?.reference ?? ''}), son reçu et son mouvement de caisse seront supprimés définitivement.`}
+        confirmLabel="Supprimer définitivement"
+        danger
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </div>
   );

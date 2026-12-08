@@ -330,11 +330,11 @@ export const CashAndExpensesView: React.FC<CashAndExpensesViewProps> = ({
       </div>
 
       {/* Onglets Journal de caisse / Dépenses */}
-      <div className="flex items-center gap-1 rounded-xl bg-slate-200/70 p-1 w-fit">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-200/70 p-1 w-full sm:w-fit">
         <button
           type="button"
           onClick={() => setSubTab('ledger')}
-          className={`min-h-[38px] rounded-lg px-4 text-xs font-semibold transition ${
+          className={`min-h-[38px] flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
             subTab === 'ledger' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
           }`}
         >
@@ -343,7 +343,7 @@ export const CashAndExpensesView: React.FC<CashAndExpensesViewProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('expenses')}
-          className={`min-h-[38px] rounded-lg px-4 text-xs font-semibold transition ${
+          className={`min-h-[38px] flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
             subTab === 'expenses' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
           }`}
         >
@@ -352,130 +352,226 @@ export const CashAndExpensesView: React.FC<CashAndExpensesViewProps> = ({
       </div>
 
       {subTab === 'ledger' ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-3.5">Date &amp; Réf.</th>
-                  <th className="px-4 py-3.5">Libellé</th>
-                  <th className="px-4 py-3.5">Mode</th>
-                  <th className="px-4 py-3.5">Enregistré par</th>
-                  <th className="px-4 py-3.5 text-right">Mouvement (CDF)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions.length === 0 ? (
+        <>
+          <div className="space-y-3 md:hidden">
+            {transactions.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+                Aucun mouvement enregistré dans le journal de caisse.
+              </div>
+            ) : (
+              transactions.map((tx) => (
+                <div key={tx.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-900">{tx.label}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        {tx.reference} · {formatDateTimeFR(tx.occurred_at)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        {PAYMENT_METHOD_LABELS[tx.payment_method]} · {tx.profiles?.full_name || 'Système'}
+                      </p>
+                    </div>
+                    <p
+                      className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
+                        tx.direction === 'entree' ? 'text-emerald-700' : 'text-red-700'
+                      }`}
+                    >
+                      {tx.direction === 'entree' ? '+' : '−'}
+                      {formatCDF(tx.amount_cdf)}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
-                      Aucun mouvement enregistré dans le journal de caisse.
-                    </td>
+                    <th className="px-4 py-3.5">Date &amp; Réf.</th>
+                    <th className="px-4 py-3.5">Libellé</th>
+                    <th className="px-4 py-3.5">Mode</th>
+                    <th className="px-4 py-3.5">Enregistré par</th>
+                    <th className="px-4 py-3.5 text-right">Mouvement (CDF)</th>
                   </tr>
-                ) : (
-                  transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <p className="font-mono text-xs font-semibold text-slate-900">{tx.reference}</p>
-                        <p className="text-xs text-slate-500">{formatDateTimeFR(tx.occurred_at)}</p>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-800">{tx.label}</td>
-                      <td className="px-4 py-3.5 text-xs text-slate-600">
-                        {PAYMENT_METHOD_LABELS[tx.payment_method]}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-600">
-                        {tx.profiles?.full_name || 'Système'}
-                      </td>
-                      <td
-                        className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
-                          tx.direction === 'entree' ? 'text-emerald-700' : 'text-red-700'
-                        }`}
-                      >
-                        {tx.direction === 'entree' ? '+' : '−'}
-                        {formatCDF(tx.amount_cdf)}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {transactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                        Aucun mouvement enregistré dans le journal de caisse.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    transactions.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3.5">
+                          <p className="font-mono text-xs font-semibold text-slate-900">{tx.reference}</p>
+                          <p className="text-xs text-slate-500">{formatDateTimeFR(tx.occurred_at)}</p>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-800">{tx.label}</td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
+                          {PAYMENT_METHOD_LABELS[tx.payment_method]}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600">
+                          {tx.profiles?.full_name || 'Système'}
+                        </td>
+                        <td
+                          className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
+                            tx.direction === 'entree' ? 'text-emerald-700' : 'text-red-700'
+                          }`}
+                        >
+                          {tx.direction === 'entree' ? '+' : '−'}
+                          {formatCDF(tx.amount_cdf)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-3.5">Réf. &amp; Date</th>
-                  <th className="px-4 py-3.5">Motif &amp; Catégorie</th>
-                  <th className="px-4 py-3.5">Bénéficiaire</th>
-                  <th className="px-4 py-3.5 text-right">Montant</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {expenses.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
-                      Aucune dépense enregistrée.
-                    </td>
-                  </tr>
-                ) : (
-                  expenses.map((exp) => (
-                    <tr key={exp.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
-                        <p className="font-mono text-xs font-semibold text-slate-900">{exp.reference}</p>
-                        <p className="text-xs text-slate-500">{formatDateTimeFR(exp.expense_date)}</p>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <p className="font-semibold text-slate-900">{exp.motif}</p>
-                        <p className="text-slate-500">
-                          {exp.expense_categories?.name} · {PAYMENT_METHOD_LABELS[exp.payment_method]}
-                          {exp.is_exceptional_overdraft ? ' · Dépassement exceptionnel autorisé' : ''}
+        <>
+          <div className="space-y-3 md:hidden">
+            {expenses.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+                Aucune dépense enregistrée.
+              </div>
+            ) : (
+              expenses.map((exp) => (
+                <div key={exp.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900">{exp.motif}</p>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        {exp.beneficiary} · {exp.expense_categories?.name}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        {exp.reference} · {formatDateTimeFR(exp.expense_date)}
+                      </p>
+                      {exp.status === 'annulee' && (
+                        <p className="mt-1 text-xs font-semibold text-red-700">
+                          Annulée : {exp.cancellation_reason}
                         </p>
-                        {exp.status === 'annulee' && (
-                          <p className="font-semibold text-red-700">Annulée : {exp.cancellation_reason}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-700">{exp.beneficiary}</td>
-                      <td
-                        className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
-                          exp.status === 'annulee' ? 'text-slate-400 line-through' : 'text-red-700'
-                        }`}
-                      >
-                        −{formatCDF(exp.amount_cdf)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {exp.attachment_path && (
-                            <button
-                              type="button"
-                              onClick={() => void handleOpenAttachment(exp.attachment_path!)}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                            >
-                              <Paperclip className="h-3.5 w-3.5" />
-                              <span>Justificatif</span>
-                            </button>
-                          )}
-                          {isAdmin && exp.status === 'validee' && (
-                            <button
-                              type="button"
-                              onClick={() => setCancelExpenseTarget(exp)}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"
-                            >
-                              <Ban className="h-3.5 w-3.5" />
-                              <span>Annuler</span>
-                            </button>
-                          )}
-                        </div>
+                      )}
+                    </div>
+                    <p
+                      className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
+                        exp.status === 'annulee' ? 'text-slate-400 line-through' : 'text-red-700'
+                      }`}
+                    >
+                      −{formatCDF(exp.amount_cdf)}
+                    </p>
+                  </div>
+                  {(exp.attachment_path || (isAdmin && exp.status === 'validee')) && (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      {exp.attachment_path && (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenAttachment(exp.attachment_path!)}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" />
+                          <span>Justificatif</span>
+                        </button>
+                      )}
+                      {isAdmin && exp.status === 'validee' && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelExpenseTarget(exp)}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                        >
+                          <Ban className="h-3.5 w-3.5" />
+                          <span>Annuler</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3.5">Réf. &amp; Date</th>
+                    <th className="px-4 py-3.5">Motif &amp; Catégorie</th>
+                    <th className="px-4 py-3.5">Bénéficiaire</th>
+                    <th className="px-4 py-3.5 text-right">Montant</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {expenses.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                        Aucune dépense enregistrée.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    expenses.map((exp) => (
+                      <tr key={exp.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3.5">
+                          <p className="font-mono text-xs font-semibold text-slate-900">{exp.reference}</p>
+                          <p className="text-xs text-slate-500">{formatDateTimeFR(exp.expense_date)}</p>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs">
+                          <p className="font-semibold text-slate-900">{exp.motif}</p>
+                          <p className="text-slate-500">
+                            {exp.expense_categories?.name} · {PAYMENT_METHOD_LABELS[exp.payment_method]}
+                            {exp.is_exceptional_overdraft ? ' · Dépassement exceptionnel autorisé' : ''}
+                          </p>
+                          {exp.status === 'annulee' && (
+                            <p className="font-semibold text-red-700">Annulée : {exp.cancellation_reason}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-700">{exp.beneficiary}</td>
+                        <td
+                          className={`px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums ${
+                            exp.status === 'annulee' ? 'text-slate-400 line-through' : 'text-red-700'
+                          }`}
+                        >
+                          −{formatCDF(exp.amount_cdf)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {exp.attachment_path && (
+                              <button
+                                type="button"
+                                onClick={() => void handleOpenAttachment(exp.attachment_path!)}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                              >
+                                <Paperclip className="h-3.5 w-3.5" />
+                                <span>Justificatif</span>
+                              </button>
+                            )}
+                            {isAdmin && exp.status === 'validee' && (
+                              <button
+                                type="button"
+                                onClick={() => setCancelExpenseTarget(exp)}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                              >
+                                <Ban className="h-3.5 w-3.5" />
+                                <span>Annuler</span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Modal Solde Initial */}
