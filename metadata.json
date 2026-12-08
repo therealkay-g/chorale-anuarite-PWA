@@ -1,0 +1,6 @@
+{
+  "name": "Chorale Anuarite",
+  "description": "Application officielle de gestion financière et administrative de la Chorale Anuarite en Franc Congolais (CDF).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
